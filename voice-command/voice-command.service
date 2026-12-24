@@ -1,0 +1,19 @@
+[Unit]
+Description=ESP32-S3 transcript to MQTT
+After=network.target
+
+[Service]
+WorkingDirectory=/root/voice-command
+EnvironmentFile=/root/voice-command/.env
+Environment=PYTHONPATH=/root/voice-command/vendor
+ExecStart=/usr/bin/python3 -u bridge.py --execute
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

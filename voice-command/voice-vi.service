@@ -1,0 +1,31 @@
+[Unit]
+Description=Orange Pi Vietnamese voice commands (AC200, Silero VAD and Zipformer)
+After=sound.target mosquitto.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/voice-vi
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/usr/bin/python3 -I -B -u /opt/voice-vi/voice_supervisor.py
+Restart=on-failure
+RestartSec=8
+KillMode=mixed
+TimeoutStopSec=20
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_SETGID CAP_SETUID
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+DevicePolicy=closed
+DeviceAllow=/dev/i2c-1 rw
+DeviceAllow=char-alsa rw
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+diff --git a/voice-command/commands.py b/voice-command/commands.py
+--- a/voice-command/commands.py
++++ b/voice-command/commands.py
+@@ -68,12 +68,8 @@
+                     commands[f"{verb} {vietnamese}{suffix}"] = command
+     for phrase in ("play music", "start music", "start the music", "bật nhạc lên"):
+         commands[phrase] = Command(f"{MUSIC}/toggle", "1")
+-    music_off = Command(f"{MUSIC}/toggle", "0")
+-    for phrase in ("stop music", "stop the music"):
+-        commands[phrase] = music_off
+-    for phrase in ("tắt nhạc", "dừng nhạc", "ngừng nhạc", "dừng phát nhạc", "ngừng phát nhạc"):
+-        for suffix in ("", " đi", " giúp tôi", " phòng kỹ thuật", " trong phòng kỹ thuật"):
+-            commands[phrase + suffix] = music_off
++    for phrase in ("stop music", "stop the music", "ngừng phát nhạc"):
++        commands[phrase] = Command(f"{MUSIC}/toggle", "0")
+     commands["bật đèn lên"] = Command(f"{LIGHT}/toggle", "1")
+     commands["tắt chế độ đèn"] = Command(f"{LIGHT}/mode", "0")
+     commands["turn light mode off"] = Command(f"{LIGHT}/mode", "0")

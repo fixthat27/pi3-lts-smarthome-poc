@@ -1,0 +1,31 @@
+# Credentials, local config, system exports
+.env
+.env.*
+!.env.example
+*.secret
+*.passwd
+*.nmconnection
+*.key
+*.pem
+id_ed25519*
+.ssh/
+# Generated files, recordings, logs, model cache and archives
+__pycache__/
+.venv/
+*.py[cod]
+*.log
+*.pcm
+*.wav
+*.raw
+*.whl
+*.deb
+*.onnx
+*.tar*
+*.zip
+*.bz2
+.cache/
+vendor/
+scratch/
+backup/
+models/
+model/

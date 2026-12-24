@@ -1,0 +1,5 @@
+# CPython 3.9 / Linux ARM64. Use pip --require-hashes --only-binary=:all:
+numpy==1.26.4 --hash=sha256:d5241e0a80d808d70546c697135da2c613f30e28251ff8307eb72ba696945764
+paho-mqtt==2.1.0 --hash=sha256:6db9ba9b34ed5bc6b6e3812718c7e06e2fd7444540df2455d2c51bd58808feee
+sherpa-onnx==1.13.5 --hash=sha256:a23328e7c14690bc9b33b6c80c371adeb5474c7aeffb2dad94233041ffc953be
+sherpa-onnx-core==1.13.5 --hash=sha256:4cd751063a378a49f0c72eba5ba959fe375397f5baf93a53f3db64097d00e2aa

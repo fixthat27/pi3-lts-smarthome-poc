@@ -1,0 +1,18 @@
+# Broker ACL. Device drivers consume commands and publish fresh state.
+user voicevi
+topic write devices/technical-office-light/toggle
+topic write devices/technical-office-light/mode
+topic write devices/technical-office-music/toggle
+topic write devices/technical-office-music/mode
+topic write voice-command/check
+
+user logicmachine
+topic read technical_office/test/light/all_on
+topic read devices/technical-office-light/toggle
+topic read devices/technical-office-light/mode
+topic read devices/technical-office-music/toggle
+topic read devices/technical-office-music/mode
+topic write devices/technical-office-light/state
+topic write devices/technical-office-music/state
+topic write devices/technical-office/sensor
+topic read voice-command/check
