@@ -53,7 +53,7 @@ try:
             server=bridge.start(secret,notice)
             buf=io.BytesIO()
             with tarfile.open(fileobj=buf,mode='w') as tf:
-                for name in ('language.py','pkt.json','install.sh','client.py','test.py','voice_vi.py','voice_supervisor.py','alpha-pkt.service','undo.sh','speaker.py','test_speaker.py','make_voice.py'):
+                for name in ('language.py','semantic.py','test_e5.py','pkt.json','install.sh','client.py','test.py','voice_vi.py','voice_supervisor.py','alpha-pkt.service','undo.sh','speaker.py','test_speaker.py','make_voice.py'):
                     tf.add(name,arcname=name)
                 tok=tarfile.TarInfo('session')
                 tok.size=len(secret);tok.mode=0o600

@@ -3,6 +3,26 @@ import hashlib,hmac
 from language import *
 import speaker
 D=Dialogue()
+ai=None
+def load_ai():
+    global ai
+    try:
+        from semantic import Model
+        ai=Model()
+        logging.info('E5 ready')
+    except Exception as exc:
+        logging.warning('E5 unavailable %s',type(exc).__name__)
+
+def plan(text):
+    try:
+        return D.plan(text)
+    except Reject:
+        if ai is None:raise
+        from semantic import infer
+        a=infer(ai,text)
+        logging.info('E5 accepted %s',[n for n,_,_ in a])
+        return a
+
 last=None
 lasttime=0
 def direct(a,preview):
@@ -33,7 +53,7 @@ def submit(a,preview):
         return direct(a,preview)
     secret=Path('/etc/alpha-pkt/session').read_text().strip()
     q={'token':secret,'a':a,'sent':time.time(),'preview':preview}
-    with socket.create_connection(('127.0.0.1',47961),timeout=1.5) as s:
+    with socket.create_connection(('192.0.2.253',47961),timeout=1.5) as s:
         s.settimeout(10)
         s.sendall(json.dumps(q).encode()+b'\n')
         result=json.loads(s.makefile('rb').readline(12000))
@@ -46,7 +66,8 @@ def handle(engine,samples,ready_at,password):
         if time.monotonic()-ready_at>3:return
         t=engine.decode(samples)
         if not t or time.monotonic()-ready_at>5:return
-        a=D.plan(t)
+        a=plan(t)
+        if time.monotonic()-ready_at>5:return
         if a==last and time.monotonic()-lasttime<2:return
         preview=Path('/etc/alpha-pkt/mode').read_text().strip()!='live'
         logging.info('PKT %s ms %s',round(1000*(time.monotonic()-ready_at)),[v[0] for v in a])

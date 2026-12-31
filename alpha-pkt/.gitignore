@@ -4,3 +4,7 @@ speech/
 known_hosts
 jack-level
 *.local.*
+e5/
+*.whl
+*.onnx
+*.npy

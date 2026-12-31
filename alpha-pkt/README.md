@@ -47,3 +47,34 @@ python3 -IB test_speaker.py --audio
 5. Kiểm tra `journalctl -u alpha-pkt -f -o cat` và nói thử. Chỉ sau khi đối chiếu trạng thái, chạy `echo live | sudo tee /etc/alpha-pkt/mode` để cho phép ghi. Ở chế độ này Pi luôn nghe và thực hiện ngay cả lệnh toàn phòng. Câu nói có thể bị nhận nhầm.
 
 `activate-jack.sh` chỉ dùng cho nâng cấp từ đúng bản trước jack có mã băm khớp. Bỏ qua khi cài mới. Bộ cài công khai đã tách thông tin riêng và chưa được thử cài trên bo trống. Không có khóa ghép nối, thông tin đăng nhập, âm thanh phòng hay trọng số mô hình trong repo.
+
+## Hiểu câu tiếng Việt bằng Multilingual E5 Small
+
+Khi bộ xử lý cũ từ chối câu, E5 so sánh nghĩa với các nhóm câu mẫu ngay trên CPU của Pi. Bộ kiểm tra đối chiếu vị trí đèn, hướng điều chỉnh và độ chênh lệch giữa hai dự đoán tốt nhất. E5 hỗ trợ bật tắt một đèn, phát và tạm dừng nhạc, thay đổi âm lượng 5 đơn vị và hỏi trạng thái. Ví dụ “Nhạc đang lấn át cuộc nói chuyện” có thể giảm âm lượng ngay trong chế độ live. Hội thoại thông thường cũng có thể kích hoạt nhầm. Nên thử ở preview trước.
+
+### Cài thêm sau khi đã cài Alpha PKT
+
+Chạy bằng tài khoản quản trị trên Armbian ARM64 có Python 3.9, pip, curl và NumPy 1.26.4 trong lib. Nếu Pi không có Internet, tải hai tệp model và wheel tương ứng trên máy khác rồi chuyển sang Pi.
+
+Nguồn [Multilingual E5 Small](https://huggingface.co/intfloat/multilingual-e5-small) và [bản ONNX của Xenova](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78).
+
+```bash
+set -eu
+cd /opt/alpha-pkt
+mkdir -p e5
+url=https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78
+curl -fL "$url/onnx/model_quantized.onnx" -o e5/model_quantized.onnx
+curl -fL "$url/tokenizer.json" -o e5/tokenizer.json
+sha256sum -c <<'HASHES'
+f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193  e5/model_quantized.onnx
+0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  e5/tokenizer.json
+HASHES
+python3 -m pip install --only-binary=:all: --no-deps --target e5 onnxruntime==1.16.3 tokenizers==0.15.2
+PYTHONPATH=lib python3 -B -c 'from semantic import Model; m=Model(); m.np.save(m.cache_path,m.mat)'
+chmod -R a+rX,go-w e5
+runuser -u voicevi -- python3 -IB test_e5.py
+systemctl restart alpha-pkt
+journalctl -u alpha-pkt -n 15 --no-pager
+```
+
+Kiểm tra nhật ký có `E5 ready` và `LISTENING`. Nếu model thiếu hoặc không nạp được, dịch vụ vẫn dùng bộ xử lý cũ. Để ngừng dùng E5, đổi tên thư mục e5 rồi khởi động lại dịch vụ. Khi đổi nhóm mẫu, tên tệp vector tự thay đổi. Chạy lại lệnh tạo vector để giảm thời gian khởi động. Bộ kiểm thử chỉ lập kế hoạch, không gửi lệnh đến thiết bị.

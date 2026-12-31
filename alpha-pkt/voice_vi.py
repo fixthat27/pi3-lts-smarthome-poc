@@ -32,7 +32,7 @@ class Engine:
         cfg.silero_vad.window_size = FRAME
         cfg.silero_vad.threshold = 0.62
         cfg.silero_vad.min_speech_duration = 0.20
-        cfg.silero_vad.min_silence_duration = 0.40
+        cfg.silero_vad.min_silence_duration = 0.65
         cfg.silero_vad.max_speech_duration = 12
         self.vad = so.VoiceActivityDetector(cfg, buffer_size_in_seconds=30)
         model = BASE / "model"
@@ -74,7 +74,7 @@ class Engine:
         return stream.result.text
 
 
-from client import handle
+from client import handle, load_ai
 import speaker
 
 def run(engine, password, ready_fd):
@@ -140,4 +140,5 @@ if __name__ == "__main__":
     parser.add_argument("--ready-fd", type=int, required=True)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    load_ai()
     run(Engine(), "PKT", args.ready_fd)
