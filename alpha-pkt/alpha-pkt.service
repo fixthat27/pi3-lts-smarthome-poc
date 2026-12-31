@@ -1,0 +1,33 @@
+[Unit]
+Description=Alpha Voice PKT (Vietnamese)
+After=sound.target
+Conflicts=voice-vi.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/alpha-pkt
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/usr/bin/python3 -I -B -u /opt/alpha-pkt/voice_supervisor.py
+Restart=on-failure
+RestartSec=8
+KillMode=mixed
+TimeoutStopSec=20
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_SETGID CAP_SETUID
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+IPAddressAllow=192.0.2.253/32
+DevicePolicy=closed
+DeviceAllow=/dev/i2c-1 rw
+DeviceAllow=char-alsa rw
+
+[Install]
+WantedBy=multi-user.target
