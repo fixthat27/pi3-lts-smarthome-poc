@@ -1,6 +1,12 @@
 # pi3-lts-smarthome-poc
 
-Điều khiển đèn và nhạc phòng kỹ thuật bằng tiếng Việt trên Orange Pi 3 LTS. Pi thu từ MIC1 tích hợp, tách câu bằng Silero VAD, chạy Zipformer VI 30M INT8 qua sherpa-onnx và chỉ gửi các lệnh khớp toàn câu tới Mosquitto. LogicMachine nhận lệnh qua LAN. Luồng này chạy độc lập với laptop, Internet và ESP32 sau khi cài đặt.
+Điều khiển đèn, cảnh và nhạc phòng kỹ thuật bằng tiếng Việt trên Orange Pi 3 LTS. Hai phiên bản cùng dùng MIC1, Silero VAD và Zipformer VI qua sherpa-onnx. Chỉ chạy một dịch vụ nhận giọng tại mỗi thời điểm.
+
+**[Alpha Voice PKT · 31/12/2026](alpha-pkt/README.md)** xử lý câu ghép và câu nối tiếp, gửi lệnh trực tiếp tới LogicMachine qua LAN và trả lời bằng giọng Việt qua jack 3,5 mm. Xem [câu mẫu và hướng dẫn vận hành](alpha-pkt/Huong-dan.md). Bản đóng gói công khai dùng địa chỉ ví dụ và khởi động ở chế độ thử.
+
+## Phiên bản MQTT ban đầu
+
+`voice-vi` gửi lệnh khớp toàn câu qua Mosquitto. Các tài liệu và số liệu dưới đây mô tả bản MQTT.
 
 | Việc cần làm | Tài liệu |
 |---|---|
