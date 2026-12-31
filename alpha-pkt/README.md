@@ -78,3 +78,19 @@ journalctl -u alpha-pkt -n 15 --no-pager
 ```
 
 Kiểm tra nhật ký có `E5 ready` và `LISTENING`. Nếu model thiếu hoặc không nạp được, dịch vụ vẫn dùng bộ xử lý cũ. Để ngừng dùng E5, đổi tên thư mục e5 rồi khởi động lại dịch vụ. Khi đổi nhóm mẫu, tên tệp vector tự thay đổi. Chạy lại lệnh tạo vector để giảm thời gian khởi động. Bộ kiểm thử chỉ lập kế hoạch, không gửi lệnh đến thiết bị.
+
+## Nâng cấp v2 — Tối ưu độ trễ & Xử lý 4 tầng (`METRICS_AND_LOGS.md`)
+
+- **Phản hồi nhanh & chế độ im lặng:** Giảm ngưỡng Silero VAD (`threshold=0.48`, `min_silence_duration=0.30s`), Zipformer `greedy_search` 3 luồng CPU, đặt `/etc/alpha-pkt/jack-level = 0` khi không cần phát loa, và gửi lệnh LogicMachine bất đồng bộ trên luồng riêng (lệnh mới ghi đè lệnh chờ chưa kịp gửi).
+- **Tier 0 (`language.py`):** Chuẩn hóa lỗi nghe nhầm dấu ASR, hỗ trợ số tắt tiếng Việt (`21..99`, `hai không`..`chín không`), phiên âm 10 danh sách nhạc, mở rộng đối tượng (*"thêm phòng Lab nữa"*), chỉnh tương đối (*"hơi tối"*, *"hơi chói"*), hoàn tác (*"quay lại như cũ"*), và ngữ cảnh `120s`.
+- **Tier 0.5 (`habit.py`, `taste.py`, `music_chat.py`):** Học thói quen cảnh/đèn theo khung giờ (`habits.json`) và contextual bandit gợi ý nhạc theo ngữ cảnh.
+- **Tier 1 (`semantic.py`):** Mở rộng E5 lên 25 lớp ý định, cache vector theo hash + LRU 64 câu, lọc ngữ cảnh hội thoại để tránh kích hoạt nhầm cảnh.
+- **Tier 2 (`cloud_planner.py`):** Fallback tùy chọn (mặc định tắt cho tới khi cấu hình `/etc/alpha-pkt/cloud.json`), chỉ chạy khi Tier 0–1 bỏ qua và câu `>= 5` từ có ngữ cảnh thiết bị, validate JSON chặt với `pkt.json`.
+
+Xem thông số đo đạc chi tiết và log kiểm chứng tại [METRICS_AND_LOGS.md](METRICS_AND_LOGS.md).
+
+```sh
+python -X utf8 -B alpha-pkt/test_music.py
+python -X utf8 -B alpha-pkt/test_chat.py
+python -X utf8 -B alpha-pkt/test_live_fix.py
+```

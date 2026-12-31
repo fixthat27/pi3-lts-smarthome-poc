@@ -8,17 +8,16 @@ from queue import Queue, Full
 import sys
 import threading
 import time
-import unicodedata
 
 BASE = Path(__file__).resolve().parent
 sys.path[:0] = [str(BASE), str(BASE / "lib")]
-
 
 RATE = 16000
 FRAME = 512
 MAX_SECONDS = 10
 MAX_AGE = 3
 RESET_SAMPLES = 12 * 3600 * RATE
+
 class Engine:
     def __init__(self):
         import sherpa_onnx as so
@@ -30,16 +29,22 @@ class Engine:
         cfg.num_threads = 1
         cfg.silero_vad.model = str(BASE / "silero_vad.onnx")
         cfg.silero_vad.window_size = FRAME
-        cfg.silero_vad.threshold = 0.62
-        cfg.silero_vad.min_speech_duration = 0.20
-        cfg.silero_vad.min_silence_duration = 0.65
-        cfg.silero_vad.max_speech_duration = 12
+        cfg.silero_vad.threshold = 0.48
+        cfg.silero_vad.min_speech_duration = 0.14
+        cfg.silero_vad.min_silence_duration = 0.30
+        cfg.silero_vad.max_speech_duration = 10
         self.vad = so.VoiceActivityDetector(cfg, buffer_size_in_seconds=30)
         model = BASE / "model"
         self.asr = so.OfflineRecognizer.from_transducer(
-            encoder=str(model / "encoder.int8.onnx"), decoder=str(model / "decoder.onnx"),
-            joiner=str(model / "joiner.int8.onnx"), tokens=str(model / "tokens.txt"),
-            num_threads=2, decoding_method="greedy_search", provider="cpu")
+            encoder=str(model / "encoder.int8.onnx"),
+            decoder=str(model / "decoder.onnx"),
+            joiner=str(model / "joiner.int8.onnx"),
+            tokens=str(model / "tokens.txt"),
+            num_threads=3,
+            decoding_method="greedy_search",
+            provider="cpu",
+        )
+        logging.info("ASR mode: greedy_search")
 
     def feed(self, frame):
         import numpy as np
@@ -58,7 +63,7 @@ class Engine:
                 logging.warning("SKIP long or invalid segment")
                 continue
             left = max(0, start - origin - 4800)
-            right = end - origin + 3200
+            right = end - origin + 2400
             yield np.concatenate(self.history)[left:right].copy()
         # sherpa-onnx 1.13.5 uses signed 32-bit sample positions (~37 h at 16 kHz).
         # Reset the detector between utterances, leaving the ASR model loaded.
@@ -79,12 +84,11 @@ import speaker
 
 def run(engine, password, ready_fd):
     import numpy as np
-    jobs = Queue(maxsize=2)
+    jobs = Queue(maxsize=3)
 
     def decode():
-        # The installer can request one short check after the capture helper starts.
         marker=Path('/run/alpha-pkt-jack-test')
-        if marker.is_file() and 0 <= time.time()-marker.stat().st_mtime < 80:
+        if marker.is_file() and 0 <= time.time()-marker.stat().st_mtime < 80 and speaker.enabled():
             speaker.speaking.set()
             time.sleep(1.2)
             try:
@@ -111,8 +115,7 @@ def run(engine, password, ready_fd):
             raise RuntimeError("Decoder stopped")
         x = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768
         if frames == 0:
-            logging.info("LISTENING Silero VAD + Zipformer VI (%s)",
-                         "PKT")
+            logging.info("LISTENING Silero VAD + Zipformer VI (%s)", "PKT")
         frames += 1
         peak = max(peak, float(np.max(np.abs(x))))
         if frames % 1875 == 0:
@@ -132,7 +135,14 @@ def run(engine, password, ready_fd):
             try:
                 jobs.put_nowait((samples, time.monotonic()))
             except Full:
-                logging.warning("SKIP decoder queue full")
+                try:
+                    jobs.get_nowait()
+                except Exception:
+                    pass
+                try:
+                    jobs.put_nowait((samples, time.monotonic()))
+                except Full:
+                    logging.warning("SKIP decoder queue full")
 
 
 if __name__ == "__main__":

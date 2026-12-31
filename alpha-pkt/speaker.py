@@ -7,6 +7,15 @@ level=Path('/etc/alpha-pkt/jack-level')
 speaking=threading.Event()
 ignore_until=0.0
 
+def gain_level():
+    try:
+        return max(0,min(100,int(level.read_text().strip())))/100
+    except Exception:
+        return 0.0
+
+def enabled():
+    return gain_level()>0
+
 def pct(value,volume=False):
     if type(value) not in (float,int) or not 0<=value<=100:return ['unknown']
     v=round(value)
@@ -65,8 +74,8 @@ def render(keys,gain):
 def say(keys):
     global ignore_until
     try:
-        gain=max(0,min(100,int(level.read_text().strip())))/100
-        if not gain:return
+        gain=gain_level()
+        if not gain:return False
         pcm=render(keys,gain)
         speaking.set()
         try:
